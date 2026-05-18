@@ -1,19 +1,18 @@
-import { CheckSquare, FileWarning } from "lucide-react";
-import { Button } from "./ui/button";
+import { CheckSquare, Star } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 
-function Section({ icon: Icon, title, items }) {
+function Section({ icon: Icon, title, items, isDanger }) {
   return (
     <div className="rounded-2xl border border-border bg-background/40 p-4">
       <div className="mb-3 flex items-center gap-2">
-        <Icon className="h-4 w-4 text-primary" />
+        <Icon className={`h-4 w-4 ${isDanger ? "text-red-500" : "text-primary"}`} />
         <h4 className="font-semibold">{title}</h4>
       </div>
       {items?.length ? (
         <ul className="space-y-2 text-sm text-muted-foreground">
           {items.map((item) => (
-            <li key={item} className="flex gap-2">
-              <span className="mt-[7px] h-1.5 w-1.5 rounded-full bg-primary" />
+            <li key={item} className="flex gap-2 select-text">
+              <span className={`mt-[7px] h-1.5 w-1.5 rounded-full ${isDanger ? "bg-red-500" : "bg-primary"}`} />
               <span>{item}</span>
             </li>
           ))}
@@ -25,62 +24,35 @@ function Section({ icon: Icon, title, items }) {
   );
 }
 
-export default function SuggestionsPanel({
-  analysis,
-  onImproveResume,
-  improvingResume,
-  improvements,
-}) {
+export default function SuggestionsPanel({ strengths = [], improvements = [], summary }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+      
+      {/* Strengths & Improvements Card */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <CardTitle>Improvement Roadmap</CardTitle>
-              <CardDescription>Actionable changes to raise ATS relevance and recruiter confidence.</CardDescription>
-            </div>
-            <Button variant="outline" onClick={onImproveResume} disabled={improvingResume}>
-              {improvingResume ? "Improving..." : "Improve Resume"}
-            </Button>
-          </div>
+          <CardTitle>Strengths & Areas of Improvement</CardTitle>
+          <CardDescription>Actionable insights designed to optimize ATS fit and impress hiring teams.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <Section icon={FileWarning} title="Experience Gaps" items={analysis.experience_gap} />
-          <Section icon={CheckSquare} title="Suggestions" items={analysis.suggestions} />
+          <Section icon={Star} title="Key Strengths" items={strengths} isDanger={false} />
+          <Section icon={CheckSquare} title="Areas to Improve" items={improvements} isDanger={true} />
         </CardContent>
       </Card>
 
+      {/* Recruiter Summary Card */}
       <Card>
         <CardHeader>
-          <CardTitle>Final Verdict</CardTitle>
-          <CardDescription>Recruiter-style summary of role fit.</CardDescription>
+          <CardTitle>Recruiter Summary</CardTitle>
+          <CardDescription>Professional verdict of role alignment.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="rounded-2xl border border-border bg-background/40 p-4 text-sm leading-7 text-muted-foreground">
-            {analysis.final_verdict}
+        <CardContent>
+          <div className="rounded-2xl border border-border bg-background/40 p-4 text-sm leading-7 text-muted-foreground select-text">
+            {summary || "No summary analysis available."}
           </div>
-
-          {improvements ? (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-border bg-background/40 p-4">
-                <div className="mb-3 flex items-center gap-2">
-                  <CheckSquare className="h-4 w-4 text-primary" />
-                  <h4 className="font-semibold">Improved Resume Points</h4>
-                </div>
-                <ul className="space-y-2 text-sm text-muted-foreground">
-                  {improvements.improved_points?.map((item) => (
-                    <li key={item} className="flex gap-2">
-                      <span className="mt-[7px] h-1.5 w-1.5 rounded-full bg-primary" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          ) : null}
         </CardContent>
       </Card>
+      
     </div>
   );
 }

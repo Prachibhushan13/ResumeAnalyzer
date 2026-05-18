@@ -36,9 +36,25 @@ app.get("/health", (_req, res) => {
 app.use("/analyze", analyzeRouter);
 
 app.use((err, _req, res, _next) => {
-  console.error(err);
+  console.error("Global Error Handler Log:", err);
 
-  res.status(err.status || 500).json({
+  // Handle Multer file size limit errors
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({
+      error: "File is too large. The maximum allowed size is 5MB.",
+    });
+  }
+
+  // Handle Multer unexpected field errors
+  if (err.code === "LIMIT_UNEXPECTED_FILE") {
+    return res.status(400).json({
+      error: "Unexpected file upload field. Please upload the resume using the 'resume' field.",
+    });
+  }
+
+  // Handle explicit status codes or default to 500
+  const statusCode = err.status || err.statusCode || 500;
+  res.status(statusCode).json({
     error: err.message || "Internal server error",
   });
 });
