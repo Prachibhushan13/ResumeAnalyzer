@@ -88,9 +88,9 @@ INSTRUCTIONS:
    - Evaluate document length.
    - Give 3-4 professional formatting tips.
 5. Create a step-by-step Career & Skills Roadmap:
-   - Design a learning timeline (3-4 steps) to acquire missing keywords or skills needed for this job description.
-   - For each step, provide concrete learning goals and recommended learning resource names/platforms.
-   - Estimate a salary range for this target role and identify the top 2-3 highest-paying/valued skills in this field.
+   - Design a learning timeline (3-4 steps) to acquire missing keywords or skills needed for this job description. The learning roadmap, timeline, and resource platforms must be primarily focused and tailored in accordance with Indian job market demands, standards, and the Indian tech ecosystem.
+   - For each step, provide concrete learning goals and recommended learning resource names/platforms (include standard platforms popular in India, e.g., GeeksforGeeks, NPTEL, Coursera, Udemy, Scaler, etc. as appropriate).
+   - Estimate a realistic annual salary range for this target role in India in Indian Rupees (INR) represented in standard Indian format (e.g., "₹8,00,000 - ₹12,00,000" or "8 - 12 LPA"), and identify the top 2-3 highest-paying/valued skills in this field in the Indian market.
 
 OUTPUT FORMAT (STRICT JSON ONLY):
 Return JSON strictly matching the following schema:
@@ -135,7 +135,7 @@ Return JSON strictly matching the following schema:
       }
     ],
     "salaryInsights": {
-      "estimatedRange": "Estimated salary range",
+      "estimatedRange": "Estimated salary range in Rupees (e.g. ₹8,00,000 - ₹12,00,000 or 8-12 LPA)",
       "topValuedSkills": ["skill 1", "skill 2"]
     }
   }
