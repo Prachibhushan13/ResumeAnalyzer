@@ -31,7 +31,34 @@ export const analysisOutputSchema = z.object({
   optimizedBullets: z.array(z.object({
     original: z.string(),
     rewritten: z.string()
-  }))
+  })),
+  // === NEW: ATS Formatting & Layout Audit ===
+  atsAudit: z.object({
+    score: z.number().min(0).max(100),
+    hasContactInfo: z.boolean(),
+    contactInfoDetails: z.object({
+      emailFound: z.boolean(),
+      phoneFound: z.boolean(),
+      linkedinFound: z.boolean(),
+      githubFound: z.boolean()
+    }),
+    layoutWarnings: z.array(z.string()),
+    lengthAssessment: z.string(),
+    formattingTips: z.array(z.string())
+  }),
+  // === NEW: Career Roadmap & Salary Insights ===
+  careerRoadmap: z.object({
+    steps: z.array(z.object({
+      stepNumber: z.number(),
+      goal: z.string(),
+      recommendedResources: z.array(z.string()),
+      timeEstimate: z.string()
+    })),
+    salaryInsights: z.object({
+      estimatedRange: z.string(),
+      topValuedSkills: z.array(z.string())
+    })
+  })
 });
 
 const ANALYSIS_PROMPT = `You are an expert technical recruiter and ATS (Applicant Tracking System){persona_context}.
@@ -53,11 +80,17 @@ INSTRUCTIONS:
 
 1. Carefully analyze both the resume and the job description.
 2. Identify matched skills, missing keywords, experience overlap, and strengths/improvements.
-3. Suggest 3 strong, rewritten resume bullet points (optimizedBullets) that:
-   - Use measurable impact and strong action verbs
-   - Integrate missing keywords naturally
-   - Optimize for ATS systems
-   - List the original bullet and your rewritten version in the "optimizedBullets" array.
+3. Suggest 3 strong, rewritten resume bullet points (optimizedBullets) that use measurable impact and strong action verbs.
+4. Perform an ATS Formatting & Layout Audit:
+   - Estimate an ATS layout score (0-100) based on standard parsing suitability.
+   - Scan for the presence of contact details (email, phone, LinkedIn, GitHub).
+   - Flag potential layout formatting warnings (like tables, text boxes, multi-column setups, or non-standard sections).
+   - Evaluate document length.
+   - Give 3-4 professional formatting tips.
+5. Create a step-by-step Career & Skills Roadmap:
+   - Design a learning timeline (3-4 steps) to acquire missing keywords or skills needed for this job description.
+   - For each step, provide concrete learning goals and recommended learning resource names/platforms.
+   - Estimate a salary range for this target role and identify the top 2-3 highest-paying/valued skills in this field.
 
 OUTPUT FORMAT (STRICT JSON ONLY):
 Return JSON strictly matching the following schema:
@@ -78,7 +111,34 @@ Return JSON strictly matching the following schema:
       "original": "original bullet point from resume",
       "rewritten": "your professional, ATS-optimized rewritten version"
     }
-  ]
+  ],
+  "atsAudit": {
+    "score": <number between 0 and 100>,
+    "hasContactInfo": <boolean>,
+    "contactInfoDetails": {
+      "emailFound": <boolean>,
+      "phoneFound": <boolean>,
+      "linkedinFound": <boolean>,
+      "githubFound": <boolean>
+    },
+    "layoutWarnings": ["warning 1", "warning 2"],
+    "lengthAssessment": "Description of document length fit",
+    "formattingTips": ["tip 1", "tip 2"]
+  },
+  "careerRoadmap": {
+    "steps": [
+      {
+        "stepNumber": 1,
+        "goal": "Specific learning goal",
+        "recommendedResources": ["resource 1", "resource 2"],
+        "timeEstimate": "e.g. 2 weeks"
+      }
+    ],
+    "salaryInsights": {
+      "estimatedRange": "Estimated salary range",
+      "topValuedSkills": ["skill 1", "skill 2"]
+    }
+  }
 }
 
 CRITICAL RULES FOR REALISTIC RECRUITER & ATS GRADING:
@@ -408,3 +468,74 @@ export const generateInterviewQuestions = async ({
 
   return parsed.questions;
 };
+
+// === FEATURE: Interactive Bullet Point Optimizer ===
+const BULLET_OPTIMIZER_PROMPT = `You are a professional resume writer specializing in ATS-optimized bullet points.
+
+INPUTS:
+1. Original Bullet Point: "{original_bullet}"
+2. Target Skill to Highlight (optional): "{target_skill}"
+
+INSTRUCTIONS:
+Rewrite the bullet point to make it highly impactful, quantitative, and professional.
+- Use a strong action verb (e.g., "Led", "Architected", "Engineered").
+- Integrate metric-driven results or outcomes (if none are provided, make realistic placeholder metrics like "increased by 25%" or "reduced latency by 40%").
+- Integrate the target skill naturally.
+- Ensure it is clear, concise, and optimized for applicant tracking systems.
+
+OUTPUT FORMAT (STRICT JSON ONLY):
+Return JSON strictly matching the following schema:
+{
+  "optimizedBullet": "Your professional, ATS-optimized rewritten version",
+  "explanation": "A 1-2 sentence explanation of what changes you made and why they improve ATS compatibility."
+}`;
+
+export const optimizeResumeBullet = async ({ bullet, targetSkill = "" }) => {
+  const prompt = BULLET_OPTIMIZER_PROMPT
+    .replace("{original_bullet}", bullet)
+    .replace("{target_skill}", targetSkill || "General Optimization");
+
+  const content = await generateWithRetryAndFallback(prompt);
+  return parseJsonSafely(content);
+};
+
+// === FEATURE: Interview Answer Grader / Simulator ===
+const INTERVIEW_GRADER_PROMPT = `You are an expert technical recruiter and interview coach.
+
+Evaluate the candidate's response to the following interview question.
+
+INPUTS:
+1. Question: "{question}"
+2. Category: "{category}"
+3. Candidate's Answer: "{answer}"
+
+INSTRUCTIONS:
+1. Evaluate the answer objectively. Check if it addresses the question effectively.
+2. Analyze the answer using the STAR (Situation, Task, Action, Result) method, particularly if it's behavioral or situational.
+3. Provide feedback, a score between 0 and 100, and a detailed breakdown of what is missing or can be improved (e.g. adding metrics, expanding on the actions, or clarifying the situation).
+4. Provide a rewritten, upgraded "model" version of their response (repairedAnswer) that incorporates your feedback while keeping their background details.
+
+OUTPUT FORMAT (STRICT JSON ONLY):
+Return JSON strictly matching the following schema:
+{
+  "score": <number between 0 and 100>,
+  "feedback": "1-2 paragraphs of actionable constructive feedback",
+  "starRating": {
+    "situation": "Feedback on how the Situation was described",
+    "task": "Feedback on how the Task was described",
+    "action": "Feedback on how the Action was described",
+    "result": "Feedback on how the Result/Metric was described"
+  },
+  "repairedAnswer": "An optimized, high-scoring version of the candidate's answer"
+}`;
+
+export const gradeInterviewAnswer = async ({ question, answer, category = "General" }) => {
+  const prompt = INTERVIEW_GRADER_PROMPT
+    .replace("{question}", question)
+    .replace("{category}", category)
+    .replace("{answer}", answer);
+
+  const content = await generateWithRetryAndFallback(prompt);
+  return parseJsonSafely(content);
+};
+

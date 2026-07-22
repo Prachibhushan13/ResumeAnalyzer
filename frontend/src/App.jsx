@@ -19,6 +19,10 @@ import CoverLetterModal from "./components/CoverLetterModal";
 import HistoryDrawer from "./components/HistoryDrawer";
 import InterviewQuestionsModal from "./components/InterviewQuestionsModal";
 import ReadabilityCard from "./components/ReadabilityCard";
+import AtsAuditTab from "./components/AtsAuditTab";
+import RoadmapTab from "./components/RoadmapTab";
+import BulletEnhancer from "./components/BulletEnhancer";
+import InterviewSimulator from "./components/InterviewSimulator";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5001";
 
@@ -37,6 +41,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [fileError, setFileError] = useState("");
   const [theme, setTheme] = useState(initialTheme);
+  const [activeTab, setActiveTab] = useState("overview");
 
   // === FEATURE: Cover Letter Generator State ===
   const [coverLetter, setCoverLetter] = useState("");
@@ -136,6 +141,7 @@ export default function App() {
     setCoverLetter(""); // Clear previous cover letter
     setInterviewQuestions(null); // Clear previous interview questions
     setAnalysis(null);
+    setActiveTab("overview");
 
     try {
       const formData = new FormData();
@@ -262,6 +268,7 @@ export default function App() {
       setJobDescription(card.fullResult.jobDescription);
     }
     setCurrentAnalysisId(card.id);
+    setActiveTab("overview");
   };
 
   // === FEATURE: Downloadable PDF Report ===
@@ -704,46 +711,102 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Match Score circular SVG gauge and progress sub-scores */}
-              <ScoreCard score={analysis.matchScore} scoreBreakdown={analysis.scoreBreakdown} />
-
-              {/* Keywords Row */}
-              <div className="grid gap-6 lg:grid-cols-2">
-                <SkillsList
-                  title="Matched Keywords"
-                  description="Relevant ATS keywords successfully matched inside your resume."
-                  items={analysis.matchedKeywords}
-                />
-                <SkillsList
-                  title="Missing Keywords"
-                  description="Crucial job terms not highlighted or missing in your resume."
-                  items={analysis.missingKeywords}
-                  variant="danger"
-                />
+              {/* Tab Navigation (marked as pdf-ignore so it's not in the PDF report) */}
+              <div className="pdf-ignore flex flex-wrap gap-2 p-1 bg-slate-500/5 rounded-xl border border-white/5 max-w-4xl mb-6" style={{ borderColor: "var(--glass-border-subtle)" }}>
+                {[
+                  { id: "overview", label: "Match Overview", icon: "📊" },
+                  { id: "enhancer", label: "Resume Enhancer", icon: "✍️" },
+                  { id: "roadmap", label: "Up-skilling Roadmap", icon: "🎯" },
+                  { id: "audit", label: "ATS Layout Audit", icon: "🔍" },
+                  { id: "interview", label: "Interview Simulator", icon: "💬" }
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setActiveTab(t.id)}
+                    className={`text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                      activeTab === t.id
+                        ? "bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow-lg"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+                    }`}
+                  >
+                    <span>{t.icon}</span>
+                    <span>{t.label}</span>
+                  </button>
+                ))}
               </div>
 
-              {/* Strengths, Improvements, Summary */}
-              <SuggestionsPanel
-                strengths={analysis.strengths}
-                improvements={analysis.improvements}
-                summary={analysis.summary}
-              />
+              {/* Tab Contents */}
+              {activeTab === "overview" && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  {/* Match Score circular SVG gauge and progress sub-scores */}
+                  <ScoreCard score={analysis.matchScore} scoreBreakdown={analysis.scoreBreakdown} />
 
-              {/* Suggested side-by-side bullet point rewrites */}
-              <OptimizedBullets bullets={analysis.optimizedBullets} />
+                  {/* Keywords Row */}
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <SkillsList
+                      title="Matched Keywords"
+                      description="Relevant ATS keywords successfully matched inside your resume."
+                      items={analysis.matchedKeywords}
+                    />
+                    <SkillsList
+                      title="Missing Keywords"
+                      description="Crucial job terms not highlighted or missing in your resume."
+                      items={analysis.missingKeywords}
+                      variant="danger"
+                    />
+                  </div>
 
-              {/* Raw extracted resume preview displaying live highlighted keywords */}
-              {extractedResumeText && (
-                <ResumePreview
-                  extractedText={extractedResumeText}
-                  matchedKeywords={analysis.matchedKeywords}
-                  missingKeywords={analysis.missingKeywords}
-                />
+                  {/* Strengths, Improvements, Summary */}
+                  <SuggestionsPanel
+                    strengths={analysis.strengths}
+                    improvements={analysis.improvements}
+                    summary={analysis.summary}
+                  />
+
+                  {/* Readability Analysis Card (pure-frontend Flesch-Kincaid) */}
+                  {extractedResumeText && (
+                    <ReadabilityCard extractedText={extractedResumeText} />
+                  )}
+                </div>
               )}
 
-              {/* Readability Analysis Card (pure-frontend Flesch-Kincaid) */}
-              {extractedResumeText && (
-                <ReadabilityCard extractedText={extractedResumeText} />
+              {activeTab === "enhancer" && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  {/* Interactive Bullet Enhancer */}
+                  <BulletEnhancer 
+                    missingKeywords={analysis.missingKeywords} 
+                    apiEndpoint={API_URL} 
+                  />
+
+                  {/* Suggested side-by-side bullet point rewrites from initial analysis */}
+                  <OptimizedBullets bullets={analysis.optimizedBullets} />
+
+                  {/* Raw extracted resume preview displaying live highlighted keywords */}
+                  {extractedResumeText && (
+                    <ResumePreview
+                      extractedText={extractedResumeText}
+                      matchedKeywords={analysis.matchedKeywords}
+                      missingKeywords={analysis.missingKeywords}
+                    />
+                  )}
+                </div>
+              )}
+
+              {activeTab === "roadmap" && (
+                <RoadmapTab careerRoadmap={analysis.careerRoadmap} />
+              )}
+
+              {activeTab === "audit" && (
+                <AtsAuditTab atsAudit={analysis.atsAudit} />
+              )}
+
+              {activeTab === "interview" && (
+                <InterviewSimulator 
+                  questions={interviewQuestions} 
+                  apiEndpoint={API_URL}
+                  isLoading={isInterviewLoading}
+                  onGenerate={generateInterviewQuestionsHandler}
+                />
               )}
 
             </div>

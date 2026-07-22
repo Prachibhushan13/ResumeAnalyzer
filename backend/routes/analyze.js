@@ -8,6 +8,8 @@ import {
   generateResumeImprovements,
   generateCoverLetter,
   generateInterviewQuestions,
+  optimizeResumeBullet,
+  gradeInterviewAnswer,
 } from "../utils/openaiClient.js";
 
 const router = express.Router();
@@ -225,4 +227,49 @@ router.post("/improve", upload.single("resume"), async (req, res, next) => {
   }
 });
 
+// === FEATURE: Interactive Bullet Point Optimizer ===
+router.post("/optimize-bullet", async (req, res, next) => {
+  try {
+    const { bullet, target_skill } = req.body;
+
+    if (!bullet || bullet.trim() === "") {
+      return res.status(400).json({ error: "Bullet point text is required for optimization." });
+    }
+
+    const optimization = await optimizeResumeBullet({
+      bullet: sanitizeText(bullet, 1000),
+      targetSkill: sanitizeText(target_skill || "", 100),
+    });
+
+    res.json(optimization);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// === FEATURE: Interview Answer Grader / Simulator ===
+router.post("/grade-answer", async (req, res, next) => {
+  try {
+    const { question, answer, category } = req.body;
+
+    if (!question || question.trim() === "") {
+      return res.status(400).json({ error: "Question text is required for grading." });
+    }
+    if (!answer || answer.trim() === "") {
+      return res.status(400).json({ error: "Candidate answer is required for grading." });
+    }
+
+    const grading = await gradeInterviewAnswer({
+      question: sanitizeText(question, 1000),
+      answer: sanitizeText(answer, 2000),
+      category: sanitizeText(category || "General", 100),
+    });
+
+    res.json(grading);
+  } catch (error) {
+    next(error);
+  }
+});
+
 export default router;
+
