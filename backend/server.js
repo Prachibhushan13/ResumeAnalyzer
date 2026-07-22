@@ -33,6 +33,18 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true, service: "ResumeIQ API" });
 });
 
+app.get("/", (_req, res) => {
+  res.send(`
+    <html>
+      <head><title>ResumeIQ API</title></head>
+      <body style="font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: #0a0f1e; color: #f1f5f9;">
+        <h1 style="color: #6366f1;">ResumeIQ API is online</h1>
+        <p style="color: #94a3b8;">Use the frontend client application to access the resume analyzer dashboard.</p>
+      </body>
+    </html>
+  `);
+});
+
 app.use("/analyze", analyzeRouter);
 
 app.use((err, _req, res, _next) => {
